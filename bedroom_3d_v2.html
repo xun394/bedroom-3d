@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MY BEDROOM 3D V2</title><style>
+*{box-sizing:border-box}html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#18212b;color:white;font-family:system-ui,-apple-system,sans-serif;touch-action:none}canvas{display:block}.hud{position:fixed;top:12px;left:12px;padding:10px 13px;border:1px solid #ffffff35;border-radius:13px;background:#101a2bcc;backdrop-filter:blur(10px);font-size:12px;pointer-events:none}.sub{color:#bdd0df;font-size:10px;margin-top:3px}button{position:fixed;top:85px;left:12px;background:#101a2bdd;color:white;border:1px solid #ffffff45;border-radius:10px;padding:9px 12px}#pad{position:fixed;right:18px;bottom:20px;width:132px;height:132px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff55;touch-action:none}#stick{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#78d9ff;border:2px solid white}#help{position:fixed;left:12px;bottom:15px;font-size:11px;line-height:1.5;color:#e8f0f7;pointer-events:none;max-width:210px}
+</style></head><body><div id="app"></div><div class="hud"><b>MY BEDROOM 3D · V2.0</b><div class="sub">照片参考重建 · 5m × 4m × 3m（暂估）</div></div><button id="reset">重置视角</button><div id="help">右下摇杆移动<br>拖动画面转动视角<br>电脑可用 WASD + 鼠标</div><div id="pad"><div id="stick"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
+(()=>{
+const app=document.querySelector('#app');if(!window.THREE){app.textContent='3D 引擎加载失败，请检查网络后刷新。';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbacbd4);scene.fog=new THREE.Fog(0xbacbd4,13,26);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,80);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;app.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x806044,2));const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-3,7,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const M=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const wall=M(0xe9e7df),wood=M(0x98643b),wood2=M(0xb17b4b),dark=M(0x593824),floor=M(0x93643c),cream=M(0xe1d2bd),red=M(0xb92d49),grey=M(0x9ca7a2),white=M(0xe8e8e4),metal=M(0x77838a,.45);
+function B(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function C(r,h,m,x,y,z){let o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+// Room dimensions are provisional; front wall is open to allow navigation.
+B(5,.12,4,floor,0,-.06,0);B(5,3,.12,wall,0,1.5,-2);B(.12,3,4,wall,-2.5,1.5,0);B(.12,3,4,wall,2.5,1.5,0);B(5,.12,4,wall,0,3.06,0);
+for(let z of [-1.92,1.92])B(4.9,.12,.04,dark,0,.13,z);
+for(let x of [-2.42,2.42])B(.04,.12,3.9,dark,x,.13,0);
+// Window on left wall, frame, glass and curtains
+B(.035,1.5,1.65,metal,-2.39,1.8,-.55);B(.025,1.38,1.52,M(0x9dc9d9,.25),-2.35,1.8,-.55);
+for(let z of [-1.36,.26])B(.06,1.55,.06,dark,-2.29,1.8,z);
+for(let y of [1.05,2.55])B(.06,.06,1.68,dark,-2.29,y,-.55);
+for(let z of [-1.55,.42]){B(.13,2.25,.42,cream,-2.17,1.72,z);for(let i=0;i<4;i++)B(.14,2.18,.025,M(0xbca68f),-2.08,1.72,z-.14+i*.09)}
+// Wardrobe, back-left
+B(1.45,2.25,.6,wood,-1.72,1.18,-1.42);B(1.5,.08,.64,dark,-1.72,2.34,-1.42);
+B(.68,2.02,.035,wood2,-2.08,1.18,-1.1);B(.68,2.02,.035,wood2,-1.36,1.18,-1.1);B(.025,2.04,.04,cream,-1.72,1.18,-1.07);
+for(let x of [-2.24,-1.9,-1.55,-1.2])C(.025,.025,metal,x,1.15,-1.04);
+// Bed back-right with wood frame, mattress, two bedding colors, headboard and pillows
+B(1.8,.28,2.15,dark,.82,.32,-.78);B(1.88,.12,2.18,wood2,.82,.48,-.78);B(1.82,.22,1.95,M(0xc1c5c0),.82,.65,-.78);
+B(1.82,.16,1.12,grey,.82,.82,-.28);B(1.82,.12,.75,red,.82,.9,-1.17);B(1.85,.82,.12,dark,.82,.78,-1.88);
+B(.62,.17,.42,white,.35,.96,-1.5);B(.62,.17,.42,white,1.25,.96,-1.5);
+// Desk and chair front-right
+B(1.5,.12,.65,wood2,1.62,.82,1.05);B(1.5,.08,.65,dark,1.62,.35,1.05);
+for(let x of [1,2.22])for(let z of [.82,1.28])B(.07,.78,.07,dark,x,.4,z);
+B(.45,.08,.46,wood,.75,.55,1);B(.45,.68,.09,wood2,.75,.88,1.22);for(let x of [.55,.95])for(let z of [.82,1.18])B(.05,.52,.05,dark,x,.27,z);
+B(.42,.025,.27,M(0x303b49),1.55,.92,1.02);B(.4,.2,.025,metal,1.55,1.04,.88);
+// Air conditioner
+B(.95,.3,.25,white,2.34,2.45,-.35);B(.8,.035,.08,metal,2.2,2.28,-.22);
+// Fan: base, pole and circular guard with blades
+C(.22,.07,white,-.72,.05,-.25);C(.035,.85,metal,-.72,.48,-.25);
+const fan=new THREE.Group();fan.position.set(-.72,1,-.25);scene.add(fan);let ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.022,8,32),metal);fan.add(ring);
+for(let i=0;i<3;i++){let a=i*2.094;let blade=new THREE.Mesh(new THREE.BoxGeometry(.11,.36,.025),white);blade.position.set(Math.sin(a)*.12,Math.cos(a)*.12,0);blade.rotation.z=-a;fan.add(blade)}
+// bedside cabinet and a few storage boxes
+B(.48,.5,.45,wood,-.15,.28,-1.35);B(.5,.06,.48,wood2,-.15,.56,-1.35);B(.52,.55,.48,M(0xa9845b),-2,.28,.95);B(.56,.06,.52,cream,-2,.58,.95);
+// Door opening and simple frame on front-right
+B(.08,2.25,.08,dark,1.12,1.12,1.92);B(.08,2.25,.08,dark,2.18,1.12,1.92);B(1.12,.08,.08,dark,1.65,2.25,1.92);
+// player controls
+let yaw=.2,pitch=-.06;const player={x:0,y:1.62,z:1.55},keys={};let joy={x:0,y:0},drag=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function cam(){camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}
+function blocked(x,z){if(x< -2.3||x>2.3||z< -1.82||z>1.78)return true;const obs=[[-1.72,-1.42,.82,.42],[.82,-.78,1.02,1.05],[1.62,1.05,.85,.5],[.75,1,.35,.34],[-.72,-.25,.23,.23],[-2,.95,.35,.32]];return obs.some(([a,b,c,d])=>Math.abs(x-a)<c&&Math.abs(z-b)<d)}
+function move(dt){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,l=Math.hypot(f,s);if(l>1){f/=l;s/=l}let v=2.15*dt,dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*v;if(!blocked(player.x+dx,player.z))player.x+=dx;if(!blocked(player.x,player.z+dz))player.z+=dz}
+const pad=document.querySelector('#pad'),stick=document.querySelector('#stick');function joySet(e){let r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);dx=Math.cos(a)*l;dy=Math.sin(a)*l;stick.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/42;joy.y=dy/42}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);joySet(e)});pad.addEventListener('pointermove',e=>{if(e.buttons||e.pressure>0)joySet(e)});function stop(){joy={x:0,y:0};stick.style.transform='translate(0,0)'}pad.addEventListener('pointerup',stop);pad.addEventListener('pointercancel',stop);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth-165&&e.clientY>innerHeight-165)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;yaw-=dx*.004;pitch=clamp(pitch-dy*.003,-1.2,1)});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelector('#reset').onclick=()=>{player.x=0;player.z=1.55;yaw=.2;pitch=-.06;cam()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+let last=performance.now();function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000,.04);last=t;move(dt);cam();renderer.render(scene,camera)}cam();requestAnimationFrame(loop);
+})();
+</script></body></html>
