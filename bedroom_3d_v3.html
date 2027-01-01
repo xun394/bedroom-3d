@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BEDROOM 3D · V3.0</title>
+<style>
+:root{--glass:rgba(10,18,30,.78);--line:rgba(255,255,255,.16);--cyan:#83ddff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101722;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none}
+#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.brand,.panel,.hint{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:14px;box-shadow:0 8px 28px #0005}
+.brand{padding:10px 13px;font-size:12px;letter-spacing:1.5px;font-weight:800}.brand small{display:block;color:#a9c5d8;font-size:9px;margin-top:3px;letter-spacing:1px}
+.actions{display:flex;gap:7px;pointer-events:auto}button{border:1px solid var(--line);background:#17283b;color:#fff;border-radius:10px;padding:9px 11px;font-size:12px}
+.panel{position:fixed;right:12px;top:76px;width:min(230px,48vw);padding:12px;max-height:calc(100% - 160px);overflow:auto}
+.panel h3{margin:0 0 9px;font-size:12px;color:var(--cyan);letter-spacing:1px}
+.panel p{font-size:11px;color:#c0d0dc;line-height:1.5;margin:7px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.grid button{padding:10px 5px}
+.grid button.active{background:#17617a;border-color:#78dfff}
+.tools{display:flex;gap:6px;margin-top:8px}.tools button{flex:1}
+.hint{position:fixed;left:12px;bottom:14px;padding:9px 11px;font-size:10px;color:#d4e5f0;max-width:62vw}
+.joy{position:fixed;left:18px;bottom:54px;width:116px;height:116px;border-radius:50%;background:#d8efff18;border:1px solid #ffffff40;touch-action:none}
+.knob{position:absolute;left:38px;top:38px;width:40px;height:40px;border-radius:50%;background:#a8e6ff99;border:1px solid #fff8;box-shadow:0 3px 12px #0006}
+#editTip{color:#ffe1a1}
+@media(max-width:650px){.panel{top:auto;bottom:14px;right:12px;width:48vw;max-height:44vh}.hint{bottom:142px;max-width:46vw}.joy{width:104px;height:104px;bottom:18px}.knob{left:33px;top:33px}.actions button{padding:8px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="top"><div class="brand">BEDROOM 3D <small>ULTRA ROOM · VERSION 3.0</small></div><div class="actions"><button id="editBtn">家具编辑：关</button><button id="resetBtn">重置视角</button></div></div>
+<div class="panel">
+<h3>CONTROL CENTER</h3>
+<p>房间尺寸：5.0 × 4.0 × 3.0 m</p>
+<p>选择家具（编辑模式开启后可调整）：</p>
+<div class="grid" id="items">
+<button data-item="bed">双人床</button><button data-item="wardrobe">衣柜</button>
+<button data-item="desk">书桌</button><button data-item="chair">椅子</button>
+<button data-item="nightstand">床头柜</button><button data-item="fan">落地风扇</button>
+</div>
+<div class="tools"><button id="leftBtn">↶ 旋转</button><button id="rightBtn">旋转 ↷</button></div>
+<p id="editTip">编辑模式关闭：正常漫游。</p>
+<p>操作：左下摇杆移动，拖动画面转动视角。编辑模式下可选家具并用摇杆移动。</p>
+</div>
+<div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+<div class="hint">拖动画面：环顾房间<br>摇杆：前后左右移动</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('scene');
+if(!window.THREE){root.innerHTML='<div style="padding:30px">Three.js 加载失败，请检查网络后刷新页面。</div>';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb5c8);scene.fog=new THREE.Fog(0x9eb5c8,12,28);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,1.3);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe6f3ff,0x765b43,2.0));
+const sun=new THREE.DirectionalLight(0xffe4bf,3.2);sun.position.set(-3,5,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;scene.add(sun);
+const warm=new THREE.PointLight(0xffd6a0,35,7);warm.position.set(1.2,2.65,-1.4);scene.add(warm);
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const wall=mat(0xe9e6df),floor=mat(0x805637),wood=mat(0x70472c),wood2=mat(0x956b48),white=mat(0xf0eee8),fabric=mat(0xd7d5d0),dark=mat(0x343a40),metal=mat(0x555e66,.35),glass=new THREE.MeshStandardMaterial({color:0x9ed9f4,transparent:true,opacity:.35,roughness:.15});
+function box(parent,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+function group(name,x,z){const g=new THREE.Group();g.name=name;g.position.set(x,0,z);scene.add(g);movables[name]=g;return g;}
+const movables={};
+// room shell: inside x +-2.5, z +-2
+box(scene,5,.12,4,floor,0,-.06,0);
+// plank seams
+for(let z=-1.85;z<2;z+=.42)box(scene,4.96,.008,.008,wood2,0,.006,z);
+box(scene,5,3,.12,wall,0,1.5,-2);
+box(scene,.12,3,4,wall,-2.5,1.5,0);
+box(scene,.12,3,4,wall,2.5,1.5,0);
+box(scene,5,3,.12,wall,0,1.5,2);
+// window on back wall with blue glass and curtains
+box(scene,1.9,1.35,.035,glass,-.25,1.85,-1.925);
+box(scene,2.05,.08,.1,white,-.25,2.56,-1.86);box(scene,2.05,.08,.1,white,-.25,1.14,-1.86);
+box(scene,.08,1.5,.1,white,-1.27,1.85,-1.86);box(scene,.08,1.5,.1,white,.77,1.85,-1.86);
+for(let i=0;i<9;i++){let c=box(scene,.19,1.65,.06,mat(i%2?0xb8b0a6:0xd0c8bd),-1.32+i*.25,1.78,-1.78);c.rotation.y=(i%2?.05:-.05);}
+box(scene,2.1,.07,.08,wood2,-.25,2.68,-1.78);
+// door on right wall
+box(scene,.9,2.1,.07,wood2,2.425,1.05,.95);box(scene,.72,1.85,.025,wood,2.38,1.05,.95);box(scene,.04,.04,.08,metal,2.32,1.05,.52);
+// baseboards
+box(scene,4.95,.12,.04,white,0,.06,-1.91);box(scene,.04,.12,3.85,white,-2.42,.06,0);box(scene,.04,.12,3.85,white,2.42,.06,0);
+function addBed(){let g=group('bed',-.65,1.05);box(g,1.65,.28,2.15,wood,0,.38,0);box(g,1.58,.18,2.08,white,0,.58,0);box(g,1.58,.12,1.4,fabric,0,.72,.25);box(g,1.58,.08,.62,mat(0x9caabd),0,.73,-.55);box(g,.62,.14,.38,white,-.43,.82,-.72);box(g,.62,.14,.38,white,.43,.82,-.72);box(g,1.7,.85,.12,wood,0,.72,-1.08);for(let x of [-.65,.65])box(g,.09,.35,.09,wood2,x,.18,.85);}
+function addWardrobe(){let g=group('wardrobe',1.72,-.85);box(g,1.35,2.25,.62,wood,0,1.125,0);box(g,1.25,2.13,.04,wood2,0,1.13,.33);box(g,.018,2.05,.02,wood,-.02,1.13,.36);for(let x of [-.12,.12])box(g,.035,.12,.035,metal,x,1.1,.4);box(g,1.38,.08,.65,wood2,0,2.29,0);}
+function addDesk(){let g=group('desk',-.95,-1.35);box(g,1.35,.1,.65,wood2,0,.78,0);for(let x of [-.55,.55])for(let z of [-.23,.23])box(g,.07,.75,.07,wood,x,.37,z);box(g,.48,.035,.3,dark,0,.86,-.08);box(g,.42,.25,.025,metal,0,1.0,-.21);}
+function addChair(){let g=group('chair',-.95,-.55);box(g,.52,.12,.5,dark,0,.48,0);box(g,.52,.62,.1,dark,0,.82,-.2);for(let x of [-.2,.2])for(let z of [-.18,.18])box(g,.055,.48,.055,wood2,x,.23,z);}
+function addNight(){let g=group('nightstand',-.65, -0.25);box(g,.48,.52,.45,wood2,0,.26,0);box(g,.5,.06,.47,wood,0,.55,0);box(g,.4,.16,.025,wood,0,.38,.24);box(g,.035,.035,.04,metal,0,.38,.27);}
+function addFan(){let g=group('fan',.85,.55);box(g,.42,.05,.42,metal,0,.05,0);let pole=box(g,.045,1.05,.045,metal,0,.58,0);let head=new THREE.Group();head.position.set(0,1.15,0);g.add(head);const cage=new THREE.Mesh(new THREE.TorusGeometry(.28,.025,8,32),metal);head.add(cage);for(let i=0;i<3;i++){let b=box(head,.11,.32,.035,mat(0x9aa4ad),0,.12,0);b.rotation.z=i*Math.PI*2/3;}box(head,.12,.12,.12,metal,0,0,0);}
+addBed();addWardrobe();addDesk();addChair();addNight();addFan();
+// AC unit
+box(scene,.95,.28,.22,white,1.25,2.65,-1.82);box(scene,.72,.035,.015,metal,1.25,2.51,-1.69);
+// rug
+let rug=new THREE.Mesh(new THREE.BoxGeometry(2.0,.025,1.1),mat(0xb8a58e));rug.position.set(-.45,.02,.0);rug.receiveShadow=true;scene.add(rug);
+let yaw=0,pitch=0,moveX=0,moveY=0,editing=false,selected='bed';
+const keys={};let dragging=false,lastX=0,lastY=0;
+function updateLook(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.48&&e.clientY>innerHeight*.25)return;dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.004));updateLook();});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+document.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');let joyOn=false;
+function joyMove(e){let r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=38,len=Math.hypot(dx,dy)||1;if(len>lim){dx=dx/len*lim;dy=dy/len*lim;}knob.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/lim;moveY=dy/lim;}
+joy.addEventListener('pointerdown',e=>{joyOn=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joyOn)joyMove(e)});function joyEnd(){joyOn=false;moveX=moveY=0;knob.style.transform=''}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+function selectItem(n){selected=n;document.querySelectorAll('#items button').forEach(b=>b.classList.toggle('active',b.dataset.item===n));}
+document.querySelectorAll('#items button').forEach(b=>b.onclick=()=>selectItem(b.dataset.item));selectItem('bed');
+document.getElementById('editBtn').onclick=()=>{editing=!editing;document.getElementById('editBtn').textContent='家具编辑：'+(editing?'开':'关');document.getElementById('editTip').textContent=editing?'编辑模式：选择家具，用左下摇杆移动；旋转按钮调整方向。':'编辑模式关闭：正常漫游。';};
+function rotate(a){if(editing)movables[selected].rotation.y+=a;}
+document.getElementById('leftBtn').onclick=()=>rotate(-Math.PI/12);document.getElementById('rightBtn').onclick=()=>rotate(Math.PI/12);
+document.getElementById('resetBtn').onclick=()=>{camera.position.set(0,1.65,1.3);yaw=0;pitch=0;updateLook();};
+function animate(){requestAnimationFrame(animate);let speed=.055;if(editing){let g=movables[selected];g.position.x+=moveX*speed;g.position.z+=moveY*speed;g.position.x=Math.max(-2.15,Math.min(2.15,g.position.x));g.position.z=Math.max(-1.65,Math.min(1.65,g.position.z));}else{let f=-(moveY||0),s=moveX||0;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let v=forward.multiplyScalar(f).add(side.multiplyScalar(s));if(keys.w||keys.arrowup)v.z-=1;if(keys.s||keys.arrowdown)v.z+=1;if(keys.a||keys.arrowleft)v.x-=1;if(keys.d||keys.arrowright)v.x+=1;camera.position.add(v.normalize().multiplyScalar(speed));camera.position.x=Math.max(-2.25,Math.min(2.25,camera.position.x));camera.position.z=Math.max(-1.75,Math.min(1.75,camera.position.z));camera.position.y=1.65;}renderer.render(scene,camera);}
+updateLook();animate();window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body></html>
