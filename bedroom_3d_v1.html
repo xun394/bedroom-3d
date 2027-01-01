@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>我的卧室 · 3D漫游 V1.0</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff;touch-action:none}#view{position:fixed;inset:0}canvas{display:block}#top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;gap:8px} .pill{background:#101923cc;border:1px solid #ffffff26;border-radius:14px;padding:9px 12px;font-size:12px;backdrop-filter:blur(10px)}#help{position:fixed;left:50%;top:62px;transform:translateX(-50%);background:#101923bb;border:1px solid #ffffff20;padding:7px 11px;border-radius:12px;font-size:11px;white-space:nowrap;pointer-events:none}#joy{position:fixed;left:24px;bottom:28px;width:124px;height:124px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff55;touch-action:none}#knob{position:absolute;left:38px;top:38px;width:48px;height:48px;border-radius:50%;background:#dcecffbb;border:1px solid white;box-shadow:0 3px 14px #0008}#look{position:fixed;right:0;bottom:0;width:55%;height:55%;touch-action:none}#actions{position:fixed;right:14px;bottom:22px;display:flex;flex-direction:column;gap:9px}button{border:1px solid #ffffff55;background:#101923dd;color:white;border-radius:13px;padding:11px 13px;font-size:12px;backdrop-filter:blur(8px)}#panel{position:fixed;left:12px;top:105px;background:#101923d9;border:1px solid #ffffff25;border-radius:13px;padding:10px 12px;font-size:11px;line-height:1.6;max-width:210px;pointer-events:none}#cross{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;box-shadow:0 0 0 1px #0005;pointer-events:none}
+</style>
+</head><body><div id="view"></div>
+<div id="top"><div class="pill"><b>MY BEDROOM</b> · 3D WALKTHROUGH</div><div class="pill">V1.0 · 尺寸暂定 5×4×3m</div></div>
+<div id="help">左侧摇杆移动 · 右侧拖动转头 · 双指可缩放视野</div><div id="panel">模型说明：按照片估算的布局示意<br>白墙 · 木纹地板 · 木质家具<br>可继续调整家具位置与尺寸</div><div id="cross"></div>
+<div id="joy"><div id="knob"></div></div><div id="look"></div><div id="actions"><button id="reset">重置视角</button><button id="up">抬高视角</button><button id="down">降低视角</button><button id="info">模型说明</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c7d1);scene.fog=new THREE.Fog(0xb9c7d1,13,27);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,100);camera.position.set(0,1.62,1.55);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.querySelector('#view').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x766c60,2.0));const sun=new THREE.DirectionalLight(0xfff1dc,2.1);sun.position.set(-3,7,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mats={wall:new THREE.MeshStandardMaterial({color:0xf0eee8,roughness:.95}),wood:new THREE.MeshStandardMaterial({color:0x98633b,roughness:.8}),wood2:new THREE.MeshStandardMaterial({color:0xb17a48,roughness:.8}),floor:new THREE.MeshStandardMaterial({color:0x986a42,roughness:.72}),dark:new THREE.MeshStandardMaterial({color:0x4a2a20,roughness:.85}),fabric:new THREE.MeshStandardMaterial({color:0xb7b9b1,roughness:1}),red:new THREE.MeshStandardMaterial({color:0xc9344d,roughness:1}),curtain:new THREE.MeshStandardMaterial({color:0xb9a28e,roughness:1}),glass:new THREE.MeshStandardMaterial({color:0x9dc8d7,metalness:.1,roughness:.18}),metal:new THREE.MeshStandardMaterial({color:0x777c80,metalness:.65,roughness:.35}),white:new THREE.MeshStandardMaterial({color:0xf6f5f0,roughness:.8})};
+function box(name,x,y,z,w,h,d,mat,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.name=name;m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}
+// Room: 5m wide (X), 4m deep (Z), 3m high. Front is z=2.
+box('floor',0,-.08,0,5,.16,4,mats.floor,false);
+// subtle floor plank seams
+for(let z=-1.9;z<2;z+=.38) box('floor seam',0,.004,z,5,.006,.008,new THREE.MeshStandardMaterial({color:0x6e492f,roughness:1}),false);
+box('back wall',0,1.5,-2,5,3,.12,mats.wall);box('left wall',-2.5,1.5,0,.12,3,4,mats.wall);box('right wall',2.5,1.5,0,.12,3,4,mats.wall);
+// front wall split around door opening
+box('front wall left',-1.85,1.5,2,1.3,3,.12,mats.wall);box('front wall right',1.05,1.5,2,2.9,3,.12,mats.wall);box('front wall top',-.55,2.55,2,1.3,.9,.12,mats.wall);
+// door, frame and handle
+box('door',-.55,1.05,1.93,1.15,2.1,.07,mats.dark);box('door panel',-.55,1.05,1.885,.95,1.85,.025,mats.wood);box('door handle',-.98,1.05,1.82,.07,.035,.06,mats.metal);
+// window on right wall
+box('window glass',2.425,1.65,-.35,.025,1.45,1.65,mats.glass,false);for(const z of [-1.2,.5])box('window frame',2.39,1.65,z,.06,1.58,.06,mats.white);for(const y of [.88,2.42])box('window frame',2.39,y,-.35,.06,.06,1.75,mats.white);box('window mullion',2.37,1.65,-.35,.07,1.48,.035,mats.metal);
+// curtains on right window
+for(const z of [-1.36,.66]){const c=box('curtain',2.30,1.62,z,.12,1.85,.42,mats.curtain);c.rotation.y=.04}
+// wardrobe on left-back side
+box('wardrobe body',-1.92,1.25,-1.05,.92,2.5,1.05,mats.wood);box('wardrobe side',-1.42,1.25,-1.05,.06,2.5,1.05,mats.dark);for(const x of [-2.13,-1.72]){box('wardrobe door',x,1.25,-.49,.39,2.36,.035,mats.wood2);box('wardrobe handle',x+.13,1.2,-.455,.025,.13,.025,mats.metal)}box('wardrobe floral band',-1.93,1.0,-.455,.82,.22,.025,mats.fabric);
+// bed along back wall, headboard toward back
+box('bed base',.45,.32,-1.12,1.75,.48,2.15,mats.wood);box('mattress',.45,.62,-1.12,1.68,.22,2.05,mats.fabric);box('headboard',.45,1.05,-2.12,1.82,.9,.13,mats.dark);box('pillow',.45,.79,-1.94,.7,.18,.42,mats.white);box('red duvet',.45,.78,-.9,1.7,.16,1.45,mats.red);
+// desk along right-front wall, chair
+box('desk top',1.72,.82,.85,1.35,.12,.72,mats.wood2);for(const x of [1.15,2.25])for(const z of [.58,1.12])box('desk leg',x,.4,z,.07,.8,.07,mats.dark);box('desk drawer',1.72,.65,.85,.8,.2,.62,mats.wood);box('chair seat',1.1,.52,.1,.48,.12,.48,mats.wood2);box('chair back',1.1,.92,-.12,.48,.68,.1,mats.wood2);for(const x of [.9,1.3])for(const z of [-.08,.28])box('chair leg',x,.25,z,.045,.5,.045,mats.dark);
+// fan near wardrobe/bed aisle
+const fanX=-.65,fanZ=-.05;box('fan base',fanX,.06,fanZ,.42,.1,.42,mats.white);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.85,12),mats.metal);pole.position.set(fanX,.52,fanZ);scene.add(pole);const head=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.12,24),mats.white);head.rotation.x=Math.PI/2;head.position.set(fanX,1.08,fanZ);scene.add(head);const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.025,8,32),mats.metal);ring.position.set(fanX,1.08,fanZ-.08);scene.add(ring);for(let i=0;i<3;i++){const b=box('fan blade',fanX,1.08,fanZ-.09,.08,.32,.025,mats.metal,false);b.rotation.z=i*Math.PI*2/3}
+// AC on back-right wall
+box('air conditioner',2.32,2.48,-1.25,.22,.32,1.05,mats.white);box('AC vent',2.19,2.38,-1.25,.035,.08,.8,mats.metal);
+// baseboards
+for(const z of [-1.92,1.92])box('baseboard',0,.07,z,4.9,.14,.035,mats.wood2);for(const x of [-2.42,2.42])box('baseboard',x,.07,0,.035,.14,3.9,mats.wood2);
+// movement and look
+let yaw=0,pitch=0,moveX=0,moveY=0,eye=1.62;const joy=document.querySelector('#joy'),knob=document.querySelector('#knob');let joyOn=false,joyId=null,joyCenter={x:0,y:0};
+function joyStart(e){joyOn=true;joyId=e.pointerId;joy.setPointerCapture(joyId);const r=joy.getBoundingClientRect();joyCenter={x:r.left+r.width/2,y:r.top+r.height/2};joyMove(e)}function joyMove(e){if(!joyOn||e.pointerId!==joyId)return;let dx=e.clientX-joyCenter.x,dy=e.clientY-joyCenter.y,l=Math.hypot(dx,dy),max=39;if(l>max){dx*=max/l;dy*=max/l}knob.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=dy/max}function joyEnd(e){if(e.pointerId!==joyId)return;joyOn=false;moveX=moveY=0;knob.style.transform='translate(0,0)'}joy.addEventListener('pointerdown',joyStart);joy.addEventListener('pointermove',joyMove);joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+const look=document.querySelector('#look');let lookOn=false,last={x:0,y:0};look.addEventListener('pointerdown',e=>{lookOn=true;last={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(!lookOn)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.1,Math.min(1.1,pitch))});look.addEventListener('pointerup',()=>lookOn=false);look.addEventListener('pointercancel',()=>lookOn=false);
+document.querySelector('#reset').onclick=()=>{camera.position.set(0,1.62,1.55);yaw=0;pitch=0};document.querySelector('#up').onclick=()=>{eye=Math.min(2.1,eye+.1)};document.querySelector('#down').onclick=()=>{eye=Math.max(1.1,eye-.1)};document.querySelector('#info').onclick=()=>alert('这是根据你提供的照片和暂定 5×4×3 米尺寸制作的第一版示意模型。家具位置、窗门尺寸和房间比例仍可继续校准。');
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(forward,-moveY*2.0*dt);camera.position.addScaledVector(right,moveX*2.0*dt);camera.position.x=Math.max(-2.25,Math.min(2.25,camera.position.x));camera.position.z=Math.max(-1.75,Math.min(1.75,camera.position.z));camera.position.y+=(eye-camera.position.y)*Math.min(1,dt*5);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
